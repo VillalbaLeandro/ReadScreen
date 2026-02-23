@@ -1,0 +1,119 @@
+Relevamiento Técnico: "Roblox Narrator"
+1. Requisitos de Software (Stack)
+Lenguaje: Python 3.12+ (el que estás instalando).
+
+Motor OCR: Tesseract OCR for Windows (Fundamental: instalalo antes de correr el código).
+
+Librerías Python:
+
+pytesseract: Interfaz para el motor de lectura.
+
+Pillow (PIL): Procesamiento de la captura de pantalla.
+
+googletrans: Traducción automática.
+
+pyttsx3: Motor de voz nativo de Windows (sin delay).
+
+keyboard: Para detectar el atajo de teclado global.
+
+tkinter: Para la interfaz de selección (viene con Python).
+
+2. Flujo de Usuario (UX para tu hija)
+Ella está jugando Roblox y aparece un texto que no entiende.
+
+Presiona F8 (o el atajo que elijas).
+
+La pantalla se "congela" levemente con un filtro gris.
+
+Ella arrastra el mouse sobre el texto.
+
+Mágicamente: La PC lo traduce y lo lee en voz alta al instante.
+
+3. El Código (traductor_roblox.py)
+Copiá esto en un archivo con extensión .py. Ojo: Revisá la línea de pytesseract.tesseract_cmd para que coincida con donde instalaste el Tesseract.
+
+Python
+import tkinter as tk
+from PIL import Image, ImageTk, ImageGrab
+import pytesseract
+from googletrans import Translator
+import pyttsx3
+import keyboard
+import threading
+
+# CONFIGURACIÓN: Ajustá esta ruta a tu instalación de Tesseract
+pytesseract.pytesseract.tesseract_cmd = r'C:\Program Files\Tesseract-OCR\tesseract.exe'
+
+class ScreenSelector:
+    def __init__(self):
+        self.root = tk.Tk()
+        self.root.attributes('-alpha', 0.3)  # Transparencia
+        self.root.attributes('-fullscreen', True)
+        self.root.attributes("-topmost", True)
+        self.root.config(cursor="cross")
+        
+        self.canvas = tk.Canvas(self.root, cursor="cross", bg="grey")
+        self.canvas.pack(fill="both", expand=True)
+        
+        self.start_x = None
+        self.start_y = None
+        self.rect = None
+        
+        self.canvas.bind("<ButtonPress-1>", self.on_button_press)
+        self.canvas.bind("<B1-Motion>", self.on_move_press)
+        self.canvas.bind("<ButtonRelease-1>", self.on_button_release)
+        self.root.bind("<Escape>", lambda e: self.root.destroy())
+
+    def on_button_press(self, event):
+        self.start_x = event.x
+        self.start_y = event.y
+        self.rect = self.canvas.create_rectangle(self.start_x, self.start_y, 1, 1, outline='red', width=2)
+
+    def on_move_press(self, event):
+        cur_x, cur_y = (event.x, event.y)
+        self.canvas.coords(self.rect, self.start_x, self.start_y, cur_x, cur_y)
+
+    def on_button_release(self, event):
+        end_x, end_y = (event.x, event.y)
+        self.root.destroy()
+        # Capturar el área seleccionada
+        bbox = (min(self.start_x, end_x), min(self.start_y, end_y), 
+                max(self.start_x, end_x), max(self.start_y, end_y))
+        procesar_area(bbox)
+
+def procesar_area(bbox):
+    try:
+        # 1. Captura de pantalla del área
+        cap = ImageGrab.grab(bbox)
+        
+        # 2. OCR: Extraer texto
+        texto = pytesseract.image_to_string(cap)
+        if not texto.strip(): return
+        
+        # 3. Traducir al español
+        translator = Translator()
+        traduccion = translator.translate(texto, dest='es').text
+        
+        # 4. Voz (TTS)
+        print(f"Original: {texto.strip()} -> Traducción: {traduccion}")
+        engine = pyttsx3.init()
+        engine.say(traduccion)
+        engine.runAndWait()
+    except Exception as e:
+        print(f"Error: {e}")
+
+def iniciar_seleccion():
+    # Ejecutar la UI en el hilo principal
+    app = ScreenSelector()
+    app.root.mainloop()
+
+print("App lista! Presioná F8 para traducir una zona de la pantalla...")
+keyboard.add_hotkey('f8', lambda: threading.Thread(target=iniciar_seleccion).start())
+
+keyboard.wait()
+4. Próximos pasos para vos:
+Ejecución: Corré el script con python traductor_roblox.py.
+
+Prueba de Fuego: Abrí cualquier imagen con texto en inglés y apretá F8.
+
+Refinamiento: Si ves que le cuesta leer el texto de Roblox (porque a veces las fuentes son raras), podemos agregarle un pre-procesamiento de imagen (escala de grises y contraste) con OpenCV.

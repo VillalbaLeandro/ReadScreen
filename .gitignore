@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.pyc
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+*.spec
+
+# Entornos virtuales
+venv/
+env/
+.venv/
+.env/
+
+# Logs
+*.log
+log.txt
+
+# Archivos temporales de Windows
+Thumbs.db
+desktop.ini
+*.tmp
+
+# Builds portables
+*.zip
+*.exe
+dist_portable/
+
+# IDE
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
